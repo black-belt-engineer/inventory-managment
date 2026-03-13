@@ -1,32 +1,89 @@
-# Dependencies
+# -----------------------------------------------------------------------------
+# Backend (Nest.js, TypeORM, Node)
+# -----------------------------------------------------------------------------
+backend/node_modules/
+backend/dist/
+backend/build/
+backend/coverage/
+backend/.env
+backend/.env.local
+backend/.env.*.local
+backend/*.tsbuildinfo
+backend/**/*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Frontend (Vite, React)
+# -----------------------------------------------------------------------------
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/coverage/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/.vite/
+frontend/*.tsbuildinfo
+frontend/**/*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Docker
+# -----------------------------------------------------------------------------
+docker/.env
+docker/.env.*
+docker/*.override.yml
+# Optional: uncomment if you don't commit compose override
+# docker-compose.override.yml
+
+# -----------------------------------------------------------------------------
+# Dependencies (any nested package manager)
+# -----------------------------------------------------------------------------
 node_modules/
 
-# Build outputs
+# -----------------------------------------------------------------------------
+# Build / artifacts (catch-all at root)
+# -----------------------------------------------------------------------------
 dist/
 build/
 coverage/
+*.tsbuildinfo
 
-# Environment
+# -----------------------------------------------------------------------------
+# Environment and secrets
+# -----------------------------------------------------------------------------
 .env
 .env.local
 .env.*.local
+!.env.example
 
+# -----------------------------------------------------------------------------
 # Logs and temp
+# -----------------------------------------------------------------------------
 *.log
 *.tmp
 *.swp
+*.swo
 .DS_Store
 Thumbs.db
+.cache/
 
-# IDE
+# -----------------------------------------------------------------------------
+# IDE and editor
+# -----------------------------------------------------------------------------
 .idea/
 .vscode/
 *.sublime-*
+*.sublime-project
+*.sublime-workspace
 
-# Specify / planning (do not commit)
+# -----------------------------------------------------------------------------
+# Planning / tooling (do not commit)
+# -----------------------------------------------------------------------------
 .specify/
 
-# Lock files (optional - remove if you want to commit them)
+# -----------------------------------------------------------------------------
+# Optional: lock files (uncomment to ignore)
+# -----------------------------------------------------------------------------
 # package-lock.json
 # pnpm-lock.yaml
 # yarn.lock
+# bun.lockb
