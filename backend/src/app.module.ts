@@ -12,11 +12,13 @@ import { Asset } from './modules/asset/entities/asset.entity';
 import { AssetLog } from './modules/asset-log/entities/asset-log.entity';
 import { AssetLogSubscriber } from './modules/asset-log/asset-log.subscriber';
 import { AuthModule } from './modules/auth/auth.module';
+import { AssetModule } from './modules/asset/asset.module';
 
 @Module({
   imports: [
     ConfigModule,
     AuthModule,
+    AssetModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
