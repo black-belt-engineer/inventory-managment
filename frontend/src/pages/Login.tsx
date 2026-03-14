@@ -46,16 +46,18 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-slate-950 p-4">
-      <Card className="w-full max-w-sm border-slate-800">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-xl">Asset Management</CardTitle>
+    <div className="flex min-h-svh items-center justify-center bg-slate-900 p-6 dark:bg-slate-950">
+      <Card className="w-full max-w-sm border-slate-700/80 shadow-sm dark:border-slate-800">
+        <CardHeader className="space-y-2 text-center">
+          <CardTitle className="text-xl font-semibold dark:text-slate-50">
+            Bank Asset Management
+          </CardTitle>
           <CardDescription>
             Sign in to access the inventory system
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input

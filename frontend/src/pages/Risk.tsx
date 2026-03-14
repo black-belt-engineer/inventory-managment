@@ -33,12 +33,12 @@ export default function Risk() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight dark:text-slate-50">
           Risk Dashboard
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm font-medium text-slate-400 dark:text-slate-500">
           Assets with registration date older than 3 years (Aging). Plan
           maintenance or replacement.
         </p>
@@ -50,30 +50,30 @@ export default function Risk() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className="shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-800">
-                  <th className="px-4 py-3 font-medium text-slate-400">Name</th>
-                  <th className="px-4 py-3 font-medium text-slate-400">Type</th>
-                  <th className="px-4 py-3 font-medium text-slate-400">
+                <tr className="border-b border-slate-800 dark:border-slate-800">
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500">Name</th>
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500">Type</th>
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500">
                     Category
                   </th>
-                  <th className="px-4 py-3 font-medium text-slate-400">
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500">
                     Registration date
                   </th>
-                  <th className="px-4 py-3 font-medium text-slate-400">Status</th>
-                  <th className="px-4 py-3 font-medium text-slate-400"></th>
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500">Status</th>
+                  <th className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500"></th>
                 </tr>
               </thead>
               <tbody>
                 {aging.map((asset) => (
                   <tr
                     key={asset.id}
-                    className="border-b border-slate-800/80 transition-colors hover:bg-slate-800/40"
+                    className="border-b border-slate-800/80 transition-colors hover:bg-slate-800/40 dark:border-slate-800 dark:hover:bg-slate-800/50"
                   >
-                    <td className="px-4 py-3 font-medium text-slate-100">
+                    <td className="px-4 py-3 font-semibold text-slate-100 dark:text-slate-50" data-asset-id>
                       {asset.name}
                     </td>
                     <td className="px-4 py-3 text-slate-300">{asset.type}</td>
@@ -88,14 +88,14 @@ export default function Risk() {
                         className={cn(
                           'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
                           asset.currentStatus === 'ASSIGNED' &&
-                            'bg-emerald-900/50 text-emerald-300',
+                            'bg-emerald-500/20 text-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-400',
                           asset.currentStatus === 'REGISTERED' &&
-                            'bg-slate-700 text-slate-300',
+                            'bg-slate-600/80 text-slate-300 dark:bg-slate-700 dark:text-slate-300',
                           asset.currentStatus === 'IN_REPAIR' &&
-                            'bg-amber-900/50 text-amber-300',
+                            'bg-amber-500/20 text-amber-400 dark:bg-amber-500/20 dark:text-amber-400',
                           (asset.currentStatus === 'LOST' ||
                             asset.currentStatus === 'WRITTEN_OFF') &&
-                            'bg-red-900/50 text-red-300'
+                            'bg-red-900/50 text-red-300 dark:bg-red-900/50 dark:text-red-300'
                         )}
                       >
                         {asset.currentStatus}

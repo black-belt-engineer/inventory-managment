@@ -66,16 +66,16 @@ export default function Scanner() {
   }, [navigate]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight dark:text-slate-50">
           Scan QR code
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm font-medium text-slate-400 dark:text-slate-500">
           Point your camera at an asset QR code to open its details.
         </p>
       </div>
-      <Card>
+      <Card className="shadow-sm dark:border-slate-800">
         <CardContent className="pt-6">
           <div
             ref={containerRef}

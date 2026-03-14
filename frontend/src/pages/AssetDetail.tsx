@@ -1,21 +1,45 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { QRCodeSVG } from 'qrcode.react';
 import { api } from '@/lib/api';
+import { useAuth } from '@/contexts/auth-context';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import type { AssetLog } from '@/lib/schemas';
+
+/** Allowed next statuses per current status (matches backend status machine). */
+const ALLOWED_NEXT_STATUSES: Record<string, string[]> = {
+  REGISTERED: ['ASSIGNED'],
+  ASSIGNED: ['IN_REPAIR', 'LOST', 'WRITTEN_OFF'],
+  IN_REPAIR: ['REGISTERED', 'ASSIGNED', 'LOST', 'WRITTEN_OFF'],
+  LOST: [],
+  WRITTEN_OFF: [],
+};
 
 function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
         'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
-        status === 'ASSIGNED' && 'bg-emerald-900/50 text-emerald-300',
-        status === 'REGISTERED' && 'bg-slate-700 text-slate-300',
-        status === 'IN_REPAIR' && 'bg-amber-900/50 text-amber-300',
+        status === 'ASSIGNED' &&
+          'bg-emerald-500/20 text-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-400',
+        status === 'REGISTERED' &&
+          'bg-slate-600/80 text-slate-300 dark:bg-slate-700 dark:text-slate-300',
+        status === 'IN_REPAIR' &&
+          'bg-amber-500/20 text-amber-400 dark:bg-amber-500/20 dark:text-amber-400',
         (status === 'LOST' || status === 'WRITTEN_OFF') &&
-          'bg-red-900/50 text-red-300'
+          'bg-red-900/50 text-red-300 dark:bg-red-900/50 dark:text-red-300'
       )}
     >
       {status}
@@ -23,8 +47,34 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function LogEntry({ entry }: { entry: AssetLog }) {
+  return (
+    <li className="flex flex-col gap-2 rounded-md border border-slate-800 bg-slate-900/50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="font-medium text-slate-300">{entry.action}</span>
+        {entry.oldValue != null && (
+          <span className="text-slate-500">→ {entry.newValue ?? ''}</span>
+        )}
+        <span className="text-slate-500 text-xs">
+          {new Date(entry.timestamp).toLocaleString()}
+        </span>
+      </div>
+      {'description' in entry && entry.description && (
+        <p className="text-slate-400 text-xs">{entry.description}</p>
+      )}
+    </li>
+  );
+}
+
 export default function AssetDetail() {
   const { id } = useParams<{ id: string }>();
+  const { user, isAdmin } = useAuth();
+  const queryClient = useQueryClient();
+  const [changeStatusTarget, setChangeStatusTarget] = useState<string>('');
+  const [changeStatusEmployeeId, setChangeStatusEmployeeId] = useState<string>('');
+  const [changeStatusDescription, setChangeStatusDescription] = useState('');
+  const [markInRepairDescription, setMarkInRepairDescription] = useState('');
+
   const assetQuery = useQuery({
     queryKey: ['asset', id],
     queryFn: () => api.getAsset(id!),
@@ -34,6 +84,68 @@ export default function AssetDetail() {
     queryKey: ['asset-log', id],
     queryFn: () => api.getAssetLog(id!),
     enabled: !!id && !!assetQuery.data,
+  });
+  const employeesQuery = useQuery({
+    queryKey: ['employees'],
+    queryFn: () => api.getEmployees(),
+    enabled:
+      isAdmin &&
+      (assetQuery.data?.currentStatus === 'ASSIGNED' ||
+        assetQuery.data?.currentStatus === 'IN_REPAIR' ||
+        assetQuery.data?.currentStatus === 'REGISTERED'),
+  });
+  const assigneeName =
+    assetQuery.data?.currentStatus === 'ASSIGNED' &&
+    assetQuery.data?.ownerId &&
+    employeesQuery.data
+      ? employeesQuery.data.find((e) => e.id === assetQuery.data?.ownerId)
+          ?.name ?? null
+      : null;
+
+  const allowedNextStatuses =
+    assetQuery.data && ALLOWED_NEXT_STATUSES[assetQuery.data.currentStatus]
+      ? ALLOWED_NEXT_STATUSES[assetQuery.data.currentStatus]
+      : [];
+  const isEmployeeOwner =
+    !isAdmin &&
+    user?.employeeId &&
+    assetQuery.data?.ownerId === user.employeeId &&
+    assetQuery.data?.currentStatus === 'ASSIGNED';
+
+  const statusChangeMutation = useMutation({
+    mutationFn: () => {
+      const payload: Parameters<typeof api.updateAssetStatus>[1] = {
+        status: changeStatusTarget,
+        description: changeStatusDescription.trim(),
+      };
+      if (changeStatusTarget === 'ASSIGNED' && changeStatusEmployeeId) {
+        payload.ownerType = 'EMPLOYEE';
+        payload.ownerId = changeStatusEmployeeId;
+      }
+      return api.updateAssetStatus(id!, payload);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['asset', id] });
+      queryClient.invalidateQueries({ queryKey: ['asset-log', id] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      setChangeStatusTarget('');
+      setChangeStatusEmployeeId('');
+      setChangeStatusDescription('');
+    },
+  });
+
+  const markInRepairMutation = useMutation({
+    mutationFn: () =>
+      api.updateAssetStatus(id!, {
+        status: 'IN_REPAIR',
+        description: markInRepairDescription.trim(),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['asset', id] });
+      queryClient.invalidateQueries({ queryKey: ['asset-log', id] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      setMarkInRepairDescription('');
+    },
   });
 
   if (assetQuery.isLoading || !assetQuery.data) {
@@ -67,46 +179,207 @@ export default function AssetDetail() {
   const qrUrl = `${window.location.origin}/assets/${asset.id}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <Button variant="outline" size="sm" className="-ml-2 text-slate-400" asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className="-ml-2 text-slate-400"
+          asChild
+        >
           <Link to="/assets">← Back to list</Link>
         </Button>
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="space-y-8 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-2xl">{asset.name}</CardTitle>
+              <CardTitle className="text-2xl font-semibold" data-asset-id>
+                {asset.name}
+              </CardTitle>
               <div className="pt-1">
                 <StatusBadge status={asset.currentStatus} />
               </div>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-4 sm:grid-cols-2 text-sm">
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-400 font-medium">Type</dt>
-                  <dd className="mt-0.5 text-slate-100">{asset.type}</dd>
+                  <dt className="font-medium text-slate-400 dark:text-slate-500">Type</dt>
+                  <dd className="mt-0.5 text-slate-100 dark:text-slate-100">{asset.type}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400 font-medium">Category</dt>
-                  <dd className="mt-0.5 text-slate-100">{asset.category}</dd>
+                  <dt className="font-medium text-slate-400 dark:text-slate-500">Category</dt>
+                  <dd className="mt-0.5 text-slate-100 dark:text-slate-100">{asset.category}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400 font-medium">Serial number</dt>
-                  <dd className="mt-0.5 font-mono text-slate-100">
+                  <dt className="font-medium text-slate-400 dark:text-slate-500">
+                    Serial number
+                  </dt>
+                  <dd className="mt-0.5 font-mono font-semibold text-slate-100 dark:text-slate-50" data-asset-id>
                     {asset.serialNumber}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400 font-medium">Registration date</dt>
-                  <dd className="mt-0.5 text-slate-100">
+                  <dt className="font-medium text-slate-400 dark:text-slate-500">
+                    Registration date
+                  </dt>
+                  <dd className="mt-0.5 text-slate-100 dark:text-slate-100">
                     {asset.registrationDate}
                   </dd>
                 </div>
+                {asset.currentStatus === 'ASSIGNED' &&
+                  (assigneeName || asset.ownerId) && (
+                    <div>
+                      <dt className="font-medium text-slate-400 dark:text-slate-500">
+                        Assigned to
+                      </dt>
+                      <dd className="mt-0.5 text-slate-100 dark:text-slate-100">
+                        {assigneeName ?? `Employee (${asset.ownerId})`}
+                      </dd>
+                    </div>
+                  )}
               </dl>
             </CardContent>
           </Card>
+
+          {/* Admin: Change status (all allowed transitions; assign when REGISTERED/IN_REPAIR → ASSIGNED) */}
+          {isAdmin && allowedNextStatuses.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Change status</CardTitle>
+                <p className="text-sm text-slate-400">
+                  Update the asset status. A reason or description is required.
+                  When assigning to an employee, select the employee below.
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>New status</Label>
+                  <Select
+                    value={changeStatusTarget || undefined}
+                    onValueChange={(v) => {
+                      setChangeStatusTarget(v);
+                      setChangeStatusEmployeeId('');
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allowedNextStatuses.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s.replace('_', ' ')}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {changeStatusTarget === 'ASSIGNED' && (
+                  <div className="space-y-2">
+                    <Label>Employee</Label>
+                    <Select
+                      value={changeStatusEmployeeId || undefined}
+                      onValueChange={setChangeStatusEmployeeId}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select employee" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(employeesQuery.data ?? []).map((emp) => (
+                          <SelectItem key={emp.id} value={emp.id}>
+                            {emp.name}
+                            {emp.email ? ` (${emp.email})` : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="change-status-description">
+                    Reason / description (required)
+                  </Label>
+                  <Textarea
+                    id="change-status-description"
+                    placeholder="e.g. Assigned for daily use; or: Device sent for repair"
+                    value={changeStatusDescription}
+                    onChange={(e) =>
+                      setChangeStatusDescription(e.target.value)
+                    }
+                    rows={3}
+                  />
+                </div>
+                <Button
+                  disabled={
+                    !changeStatusTarget ||
+                    !changeStatusDescription.trim() ||
+                    (changeStatusTarget === 'ASSIGNED' &&
+                      !changeStatusEmployeeId) ||
+                    statusChangeMutation.isPending ||
+                    employeesQuery.isLoading
+                  }
+                  onClick={() => statusChangeMutation.mutate()}
+                >
+                  {statusChangeMutation.isPending
+                    ? 'Updating…'
+                    : 'Update status'}
+                </Button>
+                {statusChangeMutation.isError && (
+                  <p className="text-sm text-red-400">
+                    {statusChangeMutation.error instanceof Error
+                      ? statusChangeMutation.error.message
+                      : 'Status update failed'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Employee: Mark as In Repair (only for their assigned asset) */}
+          {isEmployeeOwner && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Mark as In Repair</CardTitle>
+                <p className="text-sm text-slate-400">
+                  Report this asset as in need of repair. A description is
+                  required.
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="mark-in-repair-desc">
+                    Reason / description (required)
+                  </Label>
+                  <Textarea
+                    id="mark-in-repair-desc"
+                    placeholder="e.g. Screen cracked, keyboard not responding"
+                    value={markInRepairDescription}
+                    onChange={(e) => setMarkInRepairDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <Button
+                  disabled={
+                    !markInRepairDescription.trim() ||
+                    markInRepairMutation.isPending
+                  }
+                  onClick={() => markInRepairMutation.mutate()}
+                >
+                  {markInRepairMutation.isPending
+                    ? 'Submitting…'
+                    : 'Mark as In Repair'}
+                </Button>
+                {markInRepairMutation.isError && (
+                  <p className="text-sm text-red-400">
+                    {markInRepairMutation.error instanceof Error
+                      ? markInRepairMutation.error.message
+                      : 'Failed to update status'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Status timeline</CardTitle>
@@ -116,26 +389,11 @@ export default function AssetDetail() {
             </CardHeader>
             <CardContent>
               {log.length === 0 ? (
-                <p className="text-slate-500 text-sm">No log entries yet.</p>
+                <p className="text-sm text-slate-500">No log entries yet.</p>
               ) : (
                 <ul className="space-y-2">
                   {log.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md border border-slate-800 bg-slate-900/50 px-3 py-2 text-sm"
-                    >
-                      <span className="font-medium text-slate-300">
-                        {entry.action}
-                      </span>
-                      {entry.oldValue != null && (
-                        <span className="text-slate-500">
-                          → {entry.newValue ?? ''}
-                        </span>
-                      )}
-                      <span className="text-slate-500 text-xs">
-                        {new Date(entry.timestamp).toLocaleString()}
-                      </span>
-                    </li>
+                    <LogEntry key={entry.id} entry={entry} />
                   ))}
                 </ul>
               )}

@@ -69,18 +69,20 @@ export default function AssetCreate() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <Link
           to="/assets"
-          className="text-sm font-medium text-slate-400 hover:text-white"
+          className="text-sm font-medium text-slate-400 hover:text-white dark:text-slate-500 dark:hover:text-white"
         >
           ← Back to list
         </Link>
       </div>
-      <Card className="max-w-lg">
+      <Card className="max-w-lg shadow-sm dark:border-slate-800">
         <CardHeader>
-          <CardTitle>Register new asset</CardTitle>
+          <CardTitle className="font-semibold dark:text-slate-50">
+            Register new asset
+          </CardTitle>
           <CardDescription>
             Enter asset details. The asset will be created with status
             REGISTERED. You can assign it to an employee later from the asset
@@ -94,7 +96,7 @@ export default function AssetCreate() {
             createMutation.mutate();
           }}
         >
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-5">
             {error && (
               <div className="rounded-md border border-red-900/50 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {error}
@@ -159,7 +161,7 @@ export default function AssetCreate() {
               />
             </div>
           </CardContent>
-          <CardFooter className="flex gap-3">
+          <CardFooter className="flex gap-4">
             <Button
               type="submit"
               disabled={

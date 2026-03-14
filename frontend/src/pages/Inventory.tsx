@@ -44,11 +44,14 @@ const columns = [
       <span
         className={cn(
           'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
-          c.getValue() === 'ASSIGNED' && 'bg-emerald-900/50 text-emerald-300',
-          c.getValue() === 'REGISTERED' && 'bg-slate-700 text-slate-300',
-          c.getValue() === 'IN_REPAIR' && 'bg-amber-900/50 text-amber-300',
+          c.getValue() === 'ASSIGNED' &&
+            'bg-emerald-500/20 text-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-400',
+          c.getValue() === 'REGISTERED' &&
+            'bg-slate-600/80 text-slate-300 dark:bg-slate-700 dark:text-slate-300',
+          c.getValue() === 'IN_REPAIR' &&
+            'bg-amber-500/20 text-amber-400 dark:bg-amber-500/20 dark:text-amber-400',
           (c.getValue() === 'LOST' || c.getValue() === 'WRITTEN_OFF') &&
-            'bg-red-900/50 text-red-300'
+            'bg-red-900/50 text-red-300 dark:bg-red-900/50 dark:text-red-300'
         )}
       >
         {String(c.getValue())}
@@ -60,11 +63,11 @@ const columns = [
     header: 'Risk',
     cell: ({ row }) =>
       isAging(row.original) ? (
-        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-amber-900/50 text-amber-300">
+        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium bg-amber-500/20 text-amber-400 dark:bg-amber-500/20 dark:text-amber-400">
           Aging
         </span>
       ) : (
-        <span className="text-slate-500">—</span>
+        <span className="text-slate-500 dark:text-slate-500">—</span>
       ),
   }),
   columnHelper.display({
@@ -118,14 +121,14 @@ export default function Inventory() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight dark:text-slate-50">
             My Equipment
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm font-medium text-slate-400 dark:text-slate-500">
             Assets currently assigned to you
           </p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((asset) => (
             <Link
               key={asset.id}
@@ -134,7 +137,9 @@ export default function Inventory() {
             >
               <Card className="transition-colors hover:border-slate-600 hover:bg-slate-900/80">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{asset.name}</CardTitle>
+                  <CardTitle className="text-base font-semibold" data-asset-id>
+                    {asset.name}
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <p className="text-sm text-slate-400">
@@ -144,11 +149,11 @@ export default function Inventory() {
                     className={cn(
                       'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium',
                       asset.currentStatus === 'ASSIGNED' &&
-                        'bg-emerald-900/50 text-emerald-300',
+                        'bg-emerald-500/20 text-emerald-400 dark:bg-emerald-500/20 dark:text-emerald-400',
                       asset.currentStatus === 'REGISTERED' &&
-                        'bg-slate-700 text-slate-300',
+                        'bg-slate-600/80 text-slate-300 dark:bg-slate-700 dark:text-slate-300',
                       asset.currentStatus === 'IN_REPAIR' &&
-                        'bg-amber-900/50 text-amber-300',
+                        'bg-amber-500/20 text-amber-400 dark:bg-amber-500/20 dark:text-amber-400',
                       (asset.currentStatus === 'LOST' ||
                         asset.currentStatus === 'WRITTEN_OFF') &&
                         'bg-red-900/50 text-red-300'
@@ -173,11 +178,13 @@ export default function Inventory() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Inventory</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-semibold tracking-tight dark:text-slate-50">
+            Inventory
+          </h1>
+          <p className="mt-1 text-sm font-medium text-slate-400 dark:text-slate-500">
             All assets. Create and manage from here.
           </p>
         </div>
@@ -186,7 +193,7 @@ export default function Inventory() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         <Select
           value={statusFilter || '__all__'}
           onValueChange={(v) => setStatusFilter(v === '__all__' ? '' : v)}
@@ -221,16 +228,16 @@ export default function Inventory() {
         </Select>
       </div>
 
-      <Card>
+      <Card className="shadow-sm dark:border-slate-800">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               {table.getHeaderGroups().map((hg) => (
-                <tr key={hg.id} className="border-b border-slate-800">
+                <tr key={hg.id} className="border-b border-slate-800 dark:border-slate-800">
                   {hg.headers.map((h) => (
                     <th
                       key={h.id}
-                      className="px-4 py-3 font-medium text-slate-400"
+                      className="px-4 py-3 font-medium text-slate-400 dark:text-slate-500"
                     >
                       {flexRender(
                         h.column.columnDef.header,
@@ -245,7 +252,7 @@ export default function Inventory() {
               {table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="border-b border-slate-800/80 transition-colors hover:bg-slate-800/40"
+                  className="border-b border-slate-800/80 transition-colors hover:bg-slate-800/40 dark:border-slate-800 dark:hover:bg-slate-800/50"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="px-4 py-3">
