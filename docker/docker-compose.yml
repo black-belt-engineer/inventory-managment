@@ -1,0 +1,45 @@
+# If backend fails with "relation \"departments\" does not exist", reset DB:
+#   docker compose -f docker/docker-compose.yml down -v
+#   docker compose -f docker/docker-compose.yml up --build
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: asset_management
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d asset_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    env_file:
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql://user:password@postgres:5432/asset_management
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    ports:
+      # Use 8080 so port 80 doesn't conflict with existing nginx/apache on host
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

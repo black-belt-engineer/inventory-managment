@@ -1,0 +1,14 @@
+# Backend: Nest.js API (Node 20 LTS)
+# Build context: repo root. Usage: docker compose -f docker/docker-compose.yml up
+FROM node:20-alpine AS base
+WORKDIR /app
+COPY backend/package*.json ./
+RUN npm ci
+COPY backend/ .
+RUN npm run build
+
+# Run migrations, seed, then start (use start:prod so path is consistent with Nest build output)
+ENV NODE_ENV=production
+EXPOSE 3000
+# Nest compiles to dist/src/main.js (not dist/main.js)
+CMD ["sh", "-c", "npx typeorm-ts-node-commonjs migration:run -d ./data-source.ts || true && (npm run seed || true) && exec node dist/src/main.js"]

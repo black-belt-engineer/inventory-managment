@@ -1,0 +1,18 @@
+# Dependencies and build artifacts
+backend/node_modules
+backend/dist
+backend/coverage
+frontend/node_modules
+frontend/dist
+# Env (use env_file in compose)
+backend/.env
+frontend/.env
+# Git and IDE
+.git
+.gitignore
+.specify
+*.md
+# Docker
+docker/*.override.yml
+Dockerfile*
+docker-compose*

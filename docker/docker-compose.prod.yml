@@ -1,0 +1,26 @@
+# Production compose for a single VM (e.g. GCP Compute Engine).
+# Usage:
+#   cp .env.production.example .env
+#   # Edit .env with strong POSTGRES_PASSWORD and JWT_SECRET
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build
+#
+# Compose reads .env from the project root for variable substitution.
+# Frontend is served on port 80. Backend is only reachable via frontend's /api proxy.
+services:
+  postgres:
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-asset_management}
+
+  backend:
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-asset_management}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      PORT: 3000
+      NODE_ENV: production
+
+  frontend:
+    ports:
+      - "80:80"
