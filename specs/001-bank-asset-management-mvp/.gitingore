@@ -1,0 +1,40 @@
+# --- Spec Kit & Meta-Data (The "Forbidden" stuff) ---
+.specify/
+specs/
+.cursorrules
+# Exclude all markdown files in the root and subdirectories
+**/*.md
+# Re-include the main README so the repo isn't empty of docs
+!README.md
+
+# --- Node.js / Common ---
+**/node_modules/
+**/dist/
+**/artifacts/
+**/npm-debug.log*
+**/yarn-error.log*
+**/.turbo/
+
+# --- Backend (Nest.js) ---
+backend/node_modules/
+backend/dist/
+backend/test-results/
+backend/coverage/
+backend/documentation/
+
+# --- Frontend (React/Vite) ---
+frontend/node_modules/
+frontend/dist/
+frontend/.vercel/
+frontend/.output/
+
+# --- Environment & Secrets (Crucial) ---
+**/.env
+**/.env.*
+!**/.env.example
+**/.DS_Store
+Thumbs.db
+
+# --- Docker & Infrastructure ---
+**/postgres-data/
+docker/volumes/

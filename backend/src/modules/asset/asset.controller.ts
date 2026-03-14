@@ -64,14 +64,20 @@ export class AssetController {
   }
 
   @Patch(':id/status')
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.EMPLOYEE)
   async updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateStatusDto,
     @Req() req: { user: RequestUser },
   ) {
-    return runWithAuditContext(req.user.id, () =>
-      this.assetService.updateStatus(id, dto),
+    return runWithAuditContext(
+      req.user.id,
+      () =>
+        this.assetService.updateStatus(id, dto, {
+          role: req.user.role,
+          employeeId: req.user.employeeId ?? null,
+        }),
+      { statusChangeDescription: dto.description },
     );
   }
 

@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 import { Asset } from '../asset/entities/asset.entity';
 import { AssetLog } from './entities/asset-log.entity';
-import { getAuditUserId } from '../../common/audit-context';
+import { getAuditUserId, getStatusChangeDescription } from '../../common/audit-context';
 
 @EventSubscriber()
 export class AssetLogSubscriber implements EntitySubscriberInterface<Asset> {
@@ -68,11 +68,14 @@ export class AssetLogSubscriber implements EntitySubscriberInterface<Asset> {
           })
         : null;
 
+    const description =
+      action === 'STATUS_CHANGE' ? getStatusChangeDescription() : null;
     await repo.insert({
       assetId: dbEntity.id,
       action,
       oldValue,
       newValue,
+      description,
       changedByUserId: userId,
     });
   }

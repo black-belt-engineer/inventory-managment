@@ -54,6 +54,7 @@ describe('Assets API (e2e)', () => {
       .set('Authorization', `Bearer ${accessToken}`)
       .send({
         status: AssetStatus.ASSIGNED,
+        description: 'Assigned for E2E test',
         ownerType: OwnerType.EMPLOYEE,
         ownerId: '00000000-0000-0000-0000-000000000001',
       });

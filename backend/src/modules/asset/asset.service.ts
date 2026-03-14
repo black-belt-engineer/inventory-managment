@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -43,20 +44,43 @@ export class AssetService {
     return this.assetRepo.save(entity);
   }
 
-  async findAll(): Promise<Asset[]> {
+  async findAll(employeeId?: string | null): Promise<Asset[]> {
+    if (employeeId != null) {
+      return this.assetRepo.find({
+        where: { ownerType: OwnerType.EMPLOYEE, ownerId: employeeId },
+        order: { createdAt: 'DESC' },
+      });
+    }
     return this.assetRepo.find({
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findOne(id: string): Promise<Asset> {
+  async findOne(
+    id: string,
+    options?: { role: string; employeeId?: string | null },
+  ): Promise<Asset> {
     const asset = await this.assetRepo.findOne({ where: { id } });
     if (!asset) throw new NotFoundException('Asset not found');
+    if (
+      options?.role === 'EMPLOYEE' &&
+      (asset.ownerType !== OwnerType.EMPLOYEE ||
+        asset.ownerId !== options.employeeId)
+    ) {
+      throw new ForbiddenException('You do not have access to this asset');
+    }
     return asset;
   }
 
-  async updateStatus(id: string, dto: UpdateStatusDto): Promise<Asset> {
-    const asset = await this.findOne(id);
+  async updateStatus(
+    id: string,
+    dto: UpdateStatusDto,
+    caller?: { role: string; employeeId: string | null },
+  ): Promise<Asset> {
+    const asset = await this.findOne(id, {
+      role: caller?.role ?? 'ADMIN',
+      employeeId: caller?.employeeId,
+    });
     const allowed = canTransition(asset.currentStatus, dto.status, {
       ownerType: dto.ownerType,
       ownerId: dto.ownerId,
@@ -65,6 +89,16 @@ export class AssetService {
       throw new BadRequestException(
         `Invalid status transition from ${asset.currentStatus} to ${dto.status}`,
       );
+    }
+    if (caller?.role === 'EMPLOYEE') {
+      if (asset.ownerType !== OwnerType.EMPLOYEE || asset.ownerId !== caller.employeeId) {
+        throw new ForbiddenException('You can only change status of assets assigned to you');
+      }
+      if (asset.currentStatus !== AssetStatus.ASSIGNED || dto.status !== AssetStatus.IN_REPAIR) {
+        throw new BadRequestException(
+          'Employees can only mark an assigned asset as In Repair',
+        );
+      }
     }
     asset.currentStatus = dto.status;
     if (dto.status === AssetStatus.ASSIGNED && dto.ownerType != null && dto.ownerId != null) {

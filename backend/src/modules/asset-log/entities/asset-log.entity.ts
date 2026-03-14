@@ -24,6 +24,9 @@ export class AssetLog {
   @Column({ name: 'new_value', type: 'text', nullable: true })
   newValue: string | null;
 
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
+
   @Column({ name: 'changed_by_user_id', type: 'uuid' })
   changedByUserId: string;
 

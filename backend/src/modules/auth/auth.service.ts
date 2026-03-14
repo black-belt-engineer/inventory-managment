@@ -15,7 +15,7 @@ export interface JwtPayload {
 
 export interface LoginResult {
   access_token: string;
-  user: { id: string; email: string; role: UserRole };
+  user: { id: string; email: string; role: UserRole; employeeId: string | null };
 }
 
 @Injectable()
@@ -47,7 +47,12 @@ export class AuthService {
     };
     return {
       access_token: this.jwtService.sign(payload),
-      user: { id: user.id, email: user.email, role: user.role },
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        employeeId: user.employeeId ?? null,
+      },
     };
   }
 }

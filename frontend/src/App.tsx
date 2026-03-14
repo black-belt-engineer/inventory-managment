@@ -9,6 +9,7 @@ import AssetDetail from '@/pages/AssetDetail';
 import AssetCreate from '@/pages/AssetCreate';
 import Scanner from '@/pages/Scanner';
 import Risk from '@/pages/Risk';
+import Analytics from '@/pages/Analytics';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ function App() {
               <Route path="assets" element={<Inventory />} />
               <Route path="assets/new" element={<AssetCreate />} />
               <Route path="assets/:id" element={<AssetDetail />} />
+              <Route path="analytics" element={<Analytics />} />
               <Route path="risk" element={<Risk />} />
               <Route path="scan" element={<Scanner />} />
             </Route>

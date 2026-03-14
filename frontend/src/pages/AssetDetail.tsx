@@ -16,7 +16,56 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { AssetLog } from '@/lib/schemas';
+import type { AssetLog, EmployeeListItem } from '@/lib/schemas';
+
+function formatStatus(status: string | null | undefined): string {
+  if (!status) return '—';
+  return status.replace(/_/g, ' ');
+}
+
+/** Turn audit log oldValue/newValue JSON into human-readable text. */
+function formatLogEntry(
+  entry: AssetLog,
+  employees?: EmployeeListItem[] | null
+): { title: string; assignedTo?: string } {
+  if (entry.action === 'CREATE') {
+    return { title: 'Asset registered' };
+  }
+  if (entry.action === 'STATUS_CHANGE') {
+    let oldStatus: string | null = null;
+    let newStatus: string | null = null;
+    let newOwnerId: string | null = null;
+    try {
+      if (entry.oldValue) {
+        const old = JSON.parse(entry.oldValue) as { status?: string };
+        oldStatus = old?.status ?? null;
+      }
+      if (entry.newValue) {
+        const newVal = JSON.parse(entry.newValue) as {
+          status?: string;
+          ownerId?: string | null;
+        };
+        newStatus = newVal?.status ?? null;
+        newOwnerId = newVal?.ownerId ?? null;
+      }
+    } catch {
+      return { title: 'Status updated' };
+    }
+    const from = formatStatus(oldStatus);
+    const to = formatStatus(newStatus);
+    const title =
+      from && to ? `Status: ${from} → ${to}` : to ? `Status: ${to}` : 'Status updated';
+    const assignedTo =
+      newStatus === 'ASSIGNED' && newOwnerId && employees?.length
+        ? employees.find((e) => e.id === newOwnerId)?.name ?? undefined
+        : undefined;
+    return { title, assignedTo };
+  }
+  if (entry.action === 'UPDATE') {
+    return { title: 'Details updated' };
+  }
+  return { title: entry.action.replace(/_/g, ' ') };
+}
 
 /** Allowed next statuses per current status (matches backend status machine). */
 const ALLOWED_NEXT_STATUSES: Record<string, string[]> = {
@@ -47,20 +96,39 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function LogEntry({ entry }: { entry: AssetLog }) {
+function LogEntry({
+  entry,
+  employees,
+}: {
+  entry: AssetLog;
+  employees?: EmployeeListItem[] | null;
+}) {
+  const { title, assignedTo } = formatLogEntry(entry, employees);
+  const description = 'description' in entry ? entry.description : null;
+  const date = new Date(entry.timestamp).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-slate-800 bg-slate-900/50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/60">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-medium text-slate-300">{entry.action}</span>
-        {entry.oldValue != null && (
-          <span className="text-slate-500">→ {entry.newValue ?? ''}</span>
-        )}
-        <span className="text-slate-500 text-xs">
-          {new Date(entry.timestamp).toLocaleString()}
-        </span>
+    <li className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+        <p className="font-medium text-slate-100 dark:text-slate-100">
+          {title}
+          {assignedTo != null && (
+            <span className="ml-1.5 text-slate-400 dark:text-slate-400">
+              · Assigned to {assignedTo}
+            </span>
+          )}
+        </p>
+        <time
+          className="text-xs text-slate-500 dark:text-slate-500"
+          dateTime={entry.timestamp}
+        >
+          {date}
+        </time>
       </div>
-      {'description' in entry && entry.description && (
-        <p className="text-slate-400 text-xs">{entry.description}</p>
+      {description && (
+        <p className="text-slate-400 dark:text-slate-400">{description}</p>
       )}
     </li>
   );
@@ -85,6 +153,7 @@ export default function AssetDetail() {
     queryFn: () => api.getAssetLog(id!),
     enabled: !!id && !!assetQuery.data,
   });
+  const log = logQuery.data ?? [];
   const employeesQuery = useQuery({
     queryKey: ['employees'],
     queryFn: () => api.getEmployees(),
@@ -92,8 +161,10 @@ export default function AssetDetail() {
       isAdmin &&
       (assetQuery.data?.currentStatus === 'ASSIGNED' ||
         assetQuery.data?.currentStatus === 'IN_REPAIR' ||
-        assetQuery.data?.currentStatus === 'REGISTERED'),
+        assetQuery.data?.currentStatus === 'REGISTERED' ||
+        (logQuery.data?.length ?? 0) > 0),
   });
+  const employees = employeesQuery.data ?? null;
   const assigneeName =
     assetQuery.data?.currentStatus === 'ASSIGNED' &&
     assetQuery.data?.ownerId &&
@@ -175,7 +246,6 @@ export default function AssetDetail() {
   }
 
   const asset = assetQuery.data;
-  const log = logQuery.data ?? [];
   const qrUrl = `${window.location.origin}/assets/${asset.id}`;
 
   return (
@@ -389,11 +459,17 @@ export default function AssetDetail() {
             </CardHeader>
             <CardContent>
               {log.length === 0 ? (
-                <p className="text-sm text-slate-500">No log entries yet.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-500">
+                  No log entries yet.
+                </p>
               ) : (
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                   {log.map((entry) => (
-                    <LogEntry key={entry.id} entry={entry} />
+                    <LogEntry
+                      key={entry.id}
+                      entry={entry}
+                      employees={employees}
+                    />
                   ))}
                 </ul>
               )}

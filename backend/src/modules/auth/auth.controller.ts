@@ -1,8 +1,13 @@
 import { Body, Controller, Post } from '@nestjs/common';
+import { IsEmail, IsString, MinLength } from 'class-validator';
 import { AuthService, LoginResult } from './auth.service';
 
-class LoginDto {
+export class LoginDto {
+  @IsEmail()
   email!: string;
+
+  @IsString()
+  @MinLength(1, { message: 'password must not be empty' })
   password!: string;
 }
 

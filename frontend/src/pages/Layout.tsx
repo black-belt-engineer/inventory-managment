@@ -23,12 +23,20 @@ export default function Layout() {
               {isAdmin ? 'Inventory' : 'My Equipment'}
             </Link>
             {isAdmin && (
-              <Link
-                to="/risk"
-                className="rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-indigo-600/20 hover:text-white dark:text-slate-300 dark:hover:bg-indigo-600/20 dark:hover:text-white"
-              >
-                Risk
-              </Link>
+              <>
+                <Link
+                  to="/analytics"
+                  className="rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-indigo-600/20 hover:text-white dark:text-slate-300 dark:hover:bg-indigo-600/20 dark:hover:text-white"
+                >
+                  Analytics
+                </Link>
+                <Link
+                  to="/risk"
+                  className="rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-indigo-600/20 hover:text-white dark:text-slate-300 dark:hover:bg-indigo-600/20 dark:hover:text-white"
+                >
+                  Risk
+                </Link>
+              </>
             )}
             <Link
               to="/scan"

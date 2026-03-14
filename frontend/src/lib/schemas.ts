@@ -6,6 +6,7 @@ export const loginResponseSchema = z.object({
     id: z.string().uuid(),
     email: z.string().email(),
     role: z.enum(['ADMIN', 'EMPLOYEE']),
+    employeeId: z.string().uuid().nullable().optional().default(null),
   }),
 });
 export type LoginResponse = z.infer<typeof loginResponseSchema>;
@@ -34,12 +35,20 @@ export const assetSchema = z.object({
 });
 export type Asset = z.infer<typeof assetSchema>;
 
+export const employeeListItemSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  email: z.string().nullable(),
+});
+export type EmployeeListItem = z.infer<typeof employeeListItemSchema>;
+
 export const assetLogSchema = z.object({
   id: z.string().uuid(),
   assetId: z.string().uuid(),
   action: z.string(),
   oldValue: z.string().nullable(),
   newValue: z.string().nullable(),
+  description: z.string().nullable().optional(),
   changedByUserId: z.string().uuid(),
   timestamp: z.string(),
 });

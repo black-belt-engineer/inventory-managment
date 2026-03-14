@@ -1,6 +1,11 @@
 import type { LoginResponse } from './schemas';
-import { loginResponseSchema, assetSchema, assetLogSchema } from './schemas';
-import type { Asset, AssetLog } from './schemas';
+import {
+  loginResponseSchema,
+  assetSchema,
+  assetLogSchema,
+  employeeListItemSchema,
+} from './schemas';
+import type { Asset, AssetLog, EmployeeListItem } from './schemas';
 
 const API_BASE = '/api';
 
@@ -72,5 +77,27 @@ export const api = {
     const data = await request<unknown>('/risk/aging');
     const arr = Array.isArray(data) ? data : [];
     return arr.map((item) => assetSchema.parse(item));
+  },
+
+  async getEmployees(): Promise<EmployeeListItem[]> {
+    const data = await request<unknown>('/employees');
+    const arr = Array.isArray(data) ? data : [];
+    return arr.map((item) => employeeListItemSchema.parse(item));
+  },
+
+  async updateAssetStatus(
+    id: string,
+    dto: {
+      status: string;
+      description: string;
+      ownerType?: string;
+      ownerId?: string;
+    },
+  ): Promise<Asset> {
+    const data = await request<unknown>(`/assets/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify(dto),
+    });
+    return assetSchema.parse(data);
   },
 };

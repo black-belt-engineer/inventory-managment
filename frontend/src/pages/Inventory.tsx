@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /** True when registration_date is older than 3 years (matches backend RiskService). */
 function isAging(asset: Asset): boolean {
@@ -84,10 +86,22 @@ const columns = [
   }),
 ] as ColumnDef<Asset, unknown>[];
 
+function matchesSearch(asset: Asset, query: string): boolean {
+  if (!query.trim()) return true;
+  const q = query.trim().toLowerCase();
+  return (
+    asset.name.toLowerCase().includes(q) ||
+    asset.serialNumber.toLowerCase().includes(q) ||
+    asset.type.toLowerCase().includes(q) ||
+    asset.category.toLowerCase().includes(q)
+  );
+}
+
 export default function Inventory() {
   const { isAdmin } = useAuth();
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { data: assets = [], isLoading } = useQuery({
     queryKey: ['assets'],
@@ -96,12 +110,13 @@ export default function Inventory() {
 
   const filtered = useMemo(() => {
     let list = assets;
+    if (searchQuery.trim()) list = list.filter((a) => matchesSearch(a, searchQuery));
     if (statusFilter)
       list = list.filter((a) => a.currentStatus === statusFilter);
     if (categoryFilter)
       list = list.filter((a) => a.category === categoryFilter);
     return list;
-  }, [assets, statusFilter, categoryFilter]);
+  }, [assets, statusFilter, categoryFilter, searchQuery]);
 
   const table = useReactTable({
     data: filtered,
@@ -119,7 +134,7 @@ export default function Inventory() {
 
   if (!isAdmin) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-8">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight dark:text-slate-50">
             My Equipment
@@ -127,6 +142,18 @@ export default function Inventory() {
           <p className="mt-1 text-sm font-medium text-slate-400 dark:text-slate-500">
             Assets currently assigned to you
           </p>
+        </div>
+        <div className="max-w-sm">
+          <Label htmlFor="search-equipment" className="sr-only">
+            Search by name or serial
+          </Label>
+          <Input
+            id="search-equipment"
+            type="search"
+            placeholder="Search by name or serial…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((asset) => (
@@ -194,6 +221,18 @@ export default function Inventory() {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
+        <div className="w-full min-w-[200px] max-w-sm">
+          <Label htmlFor="search-assets" className="sr-only">
+            Search
+          </Label>
+          <Input
+            id="search-assets"
+            type="search"
+            placeholder="Search by name, serial, type…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
         <Select
           value={statusFilter || '__all__'}
           onValueChange={(v) => setStatusFilter(v === '__all__' ? '' : v)}
