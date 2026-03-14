@@ -96,7 +96,7 @@ cp .env.production.example .env
 nano .env   # Set strong POSTGRES_PASSWORD and JWT_SECRET
 
 # Build and run (from project root)
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build
+docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build
 ```
 
 ## 5. Verify
@@ -122,7 +122,7 @@ Requires=docker.service
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/home/YOUR_USER/inventory-management
-ExecStart=/usr/bin/docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d
+ExecStart=/usr/bin/docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d
 ExecStop=/usr/bin/docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml down
 User=YOUR_USER
 
@@ -154,7 +154,7 @@ For HTTPS you can:
 | 2 | Open firewall for `tcp:80` |
 | 3 | SSH in and install Docker + Compose |
 | 4 | Clone/copy app, copy `.env.production.example` to `.env`, set secrets |
-| 5 | Run `docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build` |
+| 5 | Run `docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build` |
 | 6 | Open `http://<EXTERNAL_IP>` |
 
 For other clouds (e.g. **AWS EC2**, **Azure VM**), use the same VM + Docker steps; only the creation and firewall commands differ.

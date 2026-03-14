@@ -10,5 +10,5 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
-docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build
+docker compose --env-file .env -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d --build
 echo "App is starting. Frontend: http://$(hostname -I | awk '{print $1}'):80"
