@@ -7,7 +7,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { ZodError } from 'zod';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -24,13 +23,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       message = exception.getResponse();
-    } else if (exception instanceof ZodError) {
-      status = HttpStatus.BAD_REQUEST;
-      const first = exception.issues[0];
-      message = {
-        statusCode: status,
-        message: first ? `${first.path.join('.')}: ${first.message}` : 'Validation failed',
-      };
     } else {
       status = HttpStatus.INTERNAL_SERVER_ERROR;
       message =

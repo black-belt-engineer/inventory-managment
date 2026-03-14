@@ -15,8 +15,8 @@ import { RolesGuard, Roles } from '../../common/guards/roles.guard';
 import { UserRole } from '../user/entities/user.entity';
 import { RequestUser } from '../auth/jwt.strategy';
 import { runWithAuditContext } from '../../common/audit-context';
-import { createAssetSchema, CreateAssetDto } from './dto/create-asset.dto';
-import { updateStatusSchema, UpdateStatusDto } from './dto/update-status.dto';
+import { CreateAssetDto } from './dto/create-asset.dto';
+import { UpdateStatusDto } from './dto/update-status.dto';
 
 @Controller('api/assets')
 @UseGuards(JwtAuthGuard)
@@ -24,27 +24,42 @@ export class AssetController {
   constructor(private readonly assetService: AssetService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN)
-  async findAll() {
-    return this.assetService.findAll();
+  @Roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+  async findAll(@Req() req: { user: RequestUser }) {
+    const isEmployee = req.user.role === UserRole.EMPLOYEE;
+    return this.assetService.findAll(
+      isEmployee ? req.user.employeeId ?? undefined : undefined,
+    );
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN)
-  async findOne(@Param('id') id: string) {
-    return this.assetService.findOne(id);
+  @Roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+  async findOne(
+    @Param('id') id: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.assetService.findOne(id, {
+      role: req.user.role,
+      employeeId: req.user.employeeId,
+    });
   }
 
   @Get(':id/log')
-  @Roles(UserRole.ADMIN)
-  async getLog(@Param('id') id: string) {
+  @Roles(UserRole.ADMIN, UserRole.EMPLOYEE)
+  async getLog(
+    @Param('id') id: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    await this.assetService.findOne(id, {
+      role: req.user.role,
+      employeeId: req.user.employeeId,
+    });
     return this.assetService.getLog(id);
   }
 
   @Post()
   @Roles(UserRole.ADMIN)
-  async create(@Body() body: unknown, @Req() req: { user: RequestUser }) {
-    const dto = createAssetSchema.parse(body) as CreateAssetDto;
+  async create(@Body() dto: CreateAssetDto, @Req() req: { user: RequestUser }) {
     return runWithAuditContext(req.user.id, () => this.assetService.create(dto));
   }
 
@@ -52,10 +67,9 @@ export class AssetController {
   @Roles(UserRole.ADMIN)
   async updateStatus(
     @Param('id') id: string,
-    @Body() body: unknown,
+    @Body() dto: UpdateStatusDto,
     @Req() req: { user: RequestUser },
   ) {
-    const dto = updateStatusSchema.parse(body) as UpdateStatusDto;
     return runWithAuditContext(req.user.id, () =>
       this.assetService.updateStatus(id, dto),
     );

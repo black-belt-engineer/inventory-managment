@@ -1,10 +1,23 @@
-import { z } from 'zod';
+import { IsNotEmpty, IsString, MinLength } from 'class-validator';
 
-export const createAssetSchema = z.object({
-  name: z.string().min(1),
-  type: z.string().min(1),
-  category: z.string().min(1),
-  serialNumber: z.string().min(1),
-});
+export class CreateAssetDto {
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(1)
+  name: string;
 
-export type CreateAssetDto = z.infer<typeof createAssetSchema>;
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(1)
+  type: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(1)
+  category: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(1)
+  serialNumber: string;
+}

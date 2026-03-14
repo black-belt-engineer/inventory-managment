@@ -1,24 +1,16 @@
-import { z } from 'zod';
+import { IsEnum, IsString, IsUUID, ValidateIf } from 'class-validator';
 import { AssetStatus, OwnerType } from '../entities/asset.entity';
 
-export const updateStatusSchema = z
-  .object({
-    status: z.nativeEnum(AssetStatus),
-    ownerType: z.nativeEnum(OwnerType).optional(),
-    ownerId: z.string().uuid().optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.status === AssetStatus.ASSIGNED) {
-        return (
-          data.ownerType != null &&
-          data.ownerId != null &&
-          data.ownerId.trim() !== ''
-        );
-      }
-      return true;
-    },
-    { message: 'ownerType and ownerId are required when status is ASSIGNED' },
-  );
+export class UpdateStatusDto {
+  @IsEnum(AssetStatus)
+  status: AssetStatus;
 
-export type UpdateStatusDto = z.infer<typeof updateStatusSchema>;
+  @ValidateIf((o) => o.status === AssetStatus.ASSIGNED)
+  @IsEnum(OwnerType)
+  ownerType?: OwnerType;
+
+  @ValidateIf((o) => o.status === AssetStatus.ASSIGNED)
+  @IsString()
+  @IsUUID()
+  ownerId?: string;
+}
