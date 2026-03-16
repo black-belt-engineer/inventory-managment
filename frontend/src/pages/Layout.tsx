@@ -38,12 +38,6 @@ export default function Layout() {
                 </Link>
               </>
             )}
-            <Link
-              to="/scan"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-indigo-600/20 hover:text-white dark:text-slate-300 dark:hover:bg-indigo-600/20 dark:hover:text-white"
-            >
-              Scan
-            </Link>
           </nav>
           <div className="flex items-center gap-4">
             <span className="hidden text-sm text-slate-400 dark:text-slate-500 sm:inline">
