@@ -20,6 +20,7 @@ function extractAssetIdFromUrl(url: string): string | null {
 export default function Scanner() {
   const containerRef = useRef<HTMLDivElement>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const hasStartedRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<
     'idle' | 'scanning' | 'found' | 'not-found'
@@ -40,28 +41,44 @@ export default function Scanner() {
         (decodedText) => {
           const id = extractAssetIdFromUrl(decodedText) || decodedText.trim();
           if (!id) return;
-          scanner.stop().then(() => {
-            setStatus('found');
-            api
-              .getAsset(id)
-              .then(() => {
-                navigate(`/assets/${id}`, { replace: true });
-              })
-              .catch((e) => {
-                setStatus('not-found');
-                setError(e instanceof Error ? e.message : 'Asset not found');
-              });
-          });
+          if (!hasStartedRef.current) return;
+          hasStartedRef.current = false;
+          scanner
+            .stop()
+            .then(() => {
+              setStatus('found');
+              api
+                .getAsset(id)
+                .then(() => {
+                  navigate(`/assets/${id}`, { replace: true });
+                })
+                .catch((e) => {
+                  setStatus('not-found');
+                  setError(
+                    e instanceof Error ? e.message : 'Asset not found'
+                  );
+                });
+            })
+            .catch(() => {
+              // Ignore stop errors (e.g. if already stopped or not started)
+            });
         },
         () => {}
       )
+      .then(() => {
+        hasStartedRef.current = true;
+      })
       .catch((e) => {
         setError(e instanceof Error ? e.message : 'Camera error');
         setStatus('idle');
       });
     return () => {
+      const current = scannerRef.current;
       scannerRef.current = null;
-      scanner.stop().catch(() => {});
+      if (current && hasStartedRef.current) {
+        hasStartedRef.current = false;
+        current.stop().catch(() => {});
+      }
     };
   }, [navigate]);
 
@@ -107,25 +124,33 @@ export default function Scanner() {
                           extractAssetIdFromUrl(decodedText) ||
                           decodedText.trim();
                         if (!id) return;
-                        scanner.stop().then(() => {
-                          setStatus('found');
-                          api
-                            .getAsset(id)
-                            .then(() =>
-                              navigate(`/assets/${id}`, { replace: true })
-                            )
-                            .catch((e) => {
-                              setStatus('not-found');
-                              setError(
-                                e instanceof Error
-                                  ? e.message
-                                  : 'Asset not found'
-                              );
-                            });
-                        });
+                        if (!hasStartedRef.current) return;
+                        hasStartedRef.current = false;
+                        scanner
+                          .stop()
+                          .then(() => {
+                            setStatus('found');
+                            api
+                              .getAsset(id)
+                              .then(() =>
+                                navigate(`/assets/${id}`, { replace: true })
+                              )
+                              .catch((e) => {
+                                setStatus('not-found');
+                                setError(
+                                  e instanceof Error
+                                    ? e.message
+                                    : 'Asset not found'
+                                );
+                              });
+                          })
+                          .catch(() => {});
                       },
                       () => {}
                     )
+                    .then(() => {
+                      hasStartedRef.current = true;
+                    })
                     .catch((e) => {
                       setError(e instanceof Error ? e.message : 'Camera error');
                       setStatus('idle');
